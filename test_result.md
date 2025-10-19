@@ -354,7 +354,7 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Cookie Manager UI Component"
+    - "Browser Automation Session Creation Fix"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
