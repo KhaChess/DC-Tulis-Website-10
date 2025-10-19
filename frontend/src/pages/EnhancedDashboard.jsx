@@ -870,6 +870,26 @@ const EnhancedDashboard = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Auto-Login Status */}
+                {hasActiveCookies && (
+                  <div className="bg-green-900/30 border border-green-700 rounded-lg p-3 flex items-start gap-2">
+                    <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                    <div className="text-sm">
+                      <p className="text-green-300 font-semibold">Auto-Login Aktif</p>
+                      <p className="text-green-200 text-xs">Cookies: {activeCookiesName}</p>
+                    </div>
+                  </div>
+                )}
+                {!hasActiveCookies && (
+                  <div className="bg-yellow-900/30 border border-yellow-700 rounded-lg p-3 flex items-start gap-2">
+                    <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <div className="text-sm">
+                      <p className="text-yellow-300 font-semibold">Manual Login Required</p>
+                      <p className="text-yellow-200 text-xs">Aktifkan cookies di Cookie Manager untuk auto-login</p>
+                    </div>
+                  </div>
+                )}
+                
                 <div className="flex flex-col space-y-2">
                   <Button 
                     onClick={startSession}
