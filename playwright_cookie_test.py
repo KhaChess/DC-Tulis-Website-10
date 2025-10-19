@@ -255,10 +255,12 @@ class PlaywrightCookieTester:
             
             if response.status_code == 400:
                 data = response.json()
-                if "error" in data and "valid cookies" in data["error"].lower():
+                if "detail" in data and "valid cookies" in data["detail"].lower():
+                    print(f"   ✅ Correctly rejected cookie without name field")
+                elif "error" in data and "valid cookies" in data["error"].lower():
                     print(f"   ✅ Correctly rejected cookie without name field")
                 else:
-                    self.log_result("Invalid Cookie Rejection", False, f"Wrong error message: {data.get('error', 'No error message')}")
+                    self.log_result("Invalid Cookie Rejection", False, f"Wrong error message: {data}")
                     return False
             else:
                 # Check if it was accepted but no valid cookies after conversion
