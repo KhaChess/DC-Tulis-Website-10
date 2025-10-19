@@ -1,0 +1,49 @@
+{
+  "summary": "4/6 tests passed",
+  "success_rate": 66.66666666666666,
+  "results": [
+    {
+      "test": "Browser Executable Verification",
+      "success": true,
+      "message": "Chromium browser exists and is executable at: /root/.cache/ms-playwright/chromium-1187/chrome-linux/chrome",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:09.441006"
+    },
+    {
+      "test": "Session Creation with Cookies",
+      "success": true,
+      "message": "Session created successfully without executable error. ID: 873379b1-dd2d-4ca2-bd3f-e5d45ec93422",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:11.611446"
+    },
+    {
+      "test": "Session Status Transitions",
+      "success": false,
+      "message": "Status monitoring failed: argument of type 'NoneType' is not iterable",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:15.803056"
+    },
+    {
+      "test": "Xvfb Virtual Display",
+      "success": true,
+      "message": "Xvfb virtual display working correctly (process running on :99)",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:22.825168"
+    },
+    {
+      "test": "Session Status Monitoring",
+      "success": false,
+      "message": "Status monitoring failed: argument of type 'NoneType' is not iterable",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:24.879098"
+    },
+    {
+      "test": "WebSocket Real-time Updates",
+      "success": true,
+      "message": "WebSocket connection working (no immediate updates expected)",
+      "response_data": null,
+      "timestamp": "2025-10-19T08:04:36.956185"
+    }
+  ],
+  "timestamp": "2025-10-19T08:04:38.019836"
+}
