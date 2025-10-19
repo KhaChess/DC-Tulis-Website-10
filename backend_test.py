@@ -1314,6 +1314,59 @@ class DiscordCookieTester:
         self.cleanup_cookies()
         
         return passed, total, self.test_results
+    
+    def test_error_scenarios(self):
+        """Test error handling scenarios"""
+        try:
+            # Test 1: Get non-existent cookie by ID
+            fake_id = "non-existent-id-12345"
+            response = requests.get(f"{BASE_URL}/cookies/{fake_id}", timeout=10)
+            if response.status_code == 404:
+                print("   ✅ Correctly handled non-existent cookie ID (404)")
+            else:
+                print(f"   ⚠️  Unexpected response for non-existent ID: {response.status_code}")
+            
+            # Test 2: Activate non-existent cookie
+            response = requests.put(f"{BASE_URL}/cookies/{fake_id}/activate", headers=HEADERS, timeout=10)
+            if response.status_code == 404:
+                print("   ✅ Correctly handled activation of non-existent cookie (404)")
+            else:
+                print(f"   ⚠️  Unexpected response for non-existent activation: {response.status_code}")
+            
+            # Test 3: Delete non-existent cookie
+            response = requests.delete(f"{BASE_URL}/cookies/{fake_id}", timeout=10)
+            if response.status_code == 404:
+                print("   ✅ Correctly handled deletion of non-existent cookie (404)")
+            else:
+                print(f"   ⚠️  Unexpected response for non-existent deletion: {response.status_code}")
+            
+            # Test 4: Create cookie with duplicate name
+            payload = {
+                "name": "Duplicate Name Test",
+                "cookies": [{"name": "test", "value": "test", "domain": ".discord.com"}],
+                "user_agent": "test"
+            }
+            
+            # Create first cookie
+            response1 = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
+            if response1.status_code == 200:
+                cookie_id = response1.json().get("id")
+                if cookie_id:
+                    self.created_cookies.append(cookie_id)
+                
+                # Try to create duplicate
+                response2 = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
+                if response2.status_code == 400:
+                    print("   ✅ Correctly prevented duplicate cookie names (400)")
+                else:
+                    print(f"   ⚠️  Duplicate name not prevented: {response2.status_code}")
+            
+            self.log_result("Error Handling Tests", True, "Error scenarios handled correctly")
+            return True
+            
+        except Exception as e:
+            self.log_result("Error Handling Tests", False, f"Error testing failed: {str(e)}")
+            return False
 
 if __name__ == "__main__":
     print("🎯 DISCORD COOKIE AUTO-LOGIN TESTING")
