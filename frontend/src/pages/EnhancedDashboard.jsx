@@ -204,6 +204,32 @@ const EnhancedDashboard = () => {
     console.log('EnhancedDashboard component mounted');
     setSelectedChannel(mockData.channels[0]?.id || '');
   }, []);
+  // Check for active cookies on mount and after cookie changes
+  useEffect(() => {
+    const checkActiveCookies = async () => {
+      try {
+        const response = await fetch(`${process.env.REACT_APP_BACKEND_URL}/api/cookies/active/current`);
+        if (response.ok) {
+          const data = await response.json();
+          setHasActiveCookies(data.active);
+          if (data.active && data.cookies) {
+            setActiveCookiesName(data.cookies.name);
+          } else {
+            setActiveCookiesName('');
+          }
+        }
+      } catch (error) {
+        console.error('Error checking active cookies:', error);
+      }
+    };
+
+    checkActiveCookies();
+    
+    // Re-check every 5 seconds when on the page
+    const interval = setInterval(checkActiveCookies, 5000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   // Message management
   const addMessage = () => {
