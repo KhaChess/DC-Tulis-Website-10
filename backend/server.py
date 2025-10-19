@@ -312,21 +312,58 @@ async def discord_automation(session_id: str, session_data: AutoTyperSession):
                 'current_message': 'Please login to Discord in the browser window that opened...'
             })
             
-            # Wait for user to login with extended timeout
-            login_timeout = 300  # 5 minutes timeout for login
+            # Check if already logged in (cookies worked) or need manual login
+            if has_cookies:
+                # Give a shorter timeout if cookies should work
+                login_timeout = 30  # 30 seconds to check if cookies worked
+                logger.info(f"Checking if cookies auto-login worked for session {session_id}...")
+                
+                await update_session_status(session_id, {
+                    'status': 'checking_login',
+                    'current_message': 'Verifying auto-login with cookies...'
+                })
+            else:
+                # Need manual login
+                login_timeout = 300  # 5 minutes for manual login
+                logger.info(f"Waiting for manual Discord login for session {session_id}...")
+                
+                await update_session_status(session_id, {
+                    'status': 'waiting_for_login',
+                    'current_message': 'Please login to Discord in the browser window...'
+                })
+            
             try:
-                logger.info(f"Waiting for Discord login for session {session_id}...")
                 # Try multiple selectors for Discord interface
                 await page.wait_for_selector('[data-list-id="channels"], [class*="sidebar"], [class*="channelName"]', timeout=login_timeout * 1000)
-                logger.info(f"Discord interface detected for session {session_id}")
+                logger.info(f"Discord interface detected for session {session_id} - Login successful!")
                 
                 # Give extra time for Discord to fully load
                 await asyncio.sleep(2)
             except Exception as e:
-                error_msg = f"Discord login timeout - please login manually within {login_timeout} seconds. Error: {str(e)}"
-                logger.error(f"Login timeout for session {session_id}: {str(e)}")
-                await handle_session_error(session_id, error_msg, can_retry=True)
-                return
+                if has_cookies:
+                    error_msg = f"Auto-login with cookies failed. Cookies may be expired. Please login manually or update cookies. Error: {str(e)}"
+                    logger.warning(f"Cookie auto-login failed for session {session_id}, falling back to manual login")
+                    
+                    # Try manual login as fallback
+                    await update_session_status(session_id, {
+                        'status': 'waiting_for_login',
+                        'current_message': 'Cookies expired. Please login manually...'
+                    })
+                    
+                    # Give user time to login manually
+                    try:
+                        await page.wait_for_selector('[data-list-id="channels"], [class*="sidebar"], [class*="channelName"]', timeout=300000)
+                        logger.info(f"Manual login successful for session {session_id}")
+                    except Exception as e2:
+                        error_msg = f"Login timeout - please login manually. Error: {str(e2)}"
+                        logger.error(f"Login timeout for session {session_id}: {str(e2)}")
+                        await handle_session_error(session_id, error_msg, can_retry=True)
+                        return
+                else:
+                    error_msg = f"Discord login timeout - please login manually within {login_timeout} seconds. Error: {str(e)}"
+                    logger.error(f"Login timeout for session {session_id}: {str(e)}")
+                    await handle_session_error(session_id, error_msg, can_retry=True)
+                    return
 
             # Navigate to the specific channel
             channel_url = f"https://discord.com/channels/@me/{session_data.channel_id}"
