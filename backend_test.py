@@ -1083,38 +1083,37 @@ class DiscordCookieTester:
     
     def test_only_one_active_cookie(self):
         """Test that only one cookie can be active at a time"""
-        if len(self.created_cookies) < 1:
-            # Create a second cookie for this test
-            payload = {
-                "name": "Second Test Account",
-                "cookies": [
-                    {
-                        "name": "__dcfduid",
-                        "value": "test789",
-                        "domain": ".discord.com",
-                        "path": "/",
-                        "secure": True,
-                        "httpOnly": True
-                    }
-                ],
-                "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"
-            }
-            
-            try:
-                response = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
-                if response.status_code == 200:
-                    data = response.json()
-                    if "id" in data:
-                        self.created_cookies.append(data["id"])
-                    else:
-                        self.log_result("Only One Active Cookie", False, "Failed to create second cookie for test")
-                        return False
+        # Always create a second cookie for this test
+        payload = {
+            "name": "Second Test Account",
+            "cookies": [
+                {
+                    "name": "__dcfduid",
+                    "value": "test789",
+                    "domain": ".discord.com",
+                    "path": "/",
+                    "secure": True,
+                    "httpOnly": True
+                }
+            ],
+            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"
+        }
+        
+        try:
+            response = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
+            if response.status_code == 200:
+                data = response.json()
+                if "id" in data:
+                    self.created_cookies.append(data["id"])
                 else:
                     self.log_result("Only One Active Cookie", False, "Failed to create second cookie for test")
                     return False
-            except Exception as e:
-                self.log_result("Only One Active Cookie", False, f"Failed to create second cookie: {str(e)}")
+            else:
+                self.log_result("Only One Active Cookie", False, "Failed to create second cookie for test")
                 return False
+        except Exception as e:
+            self.log_result("Only One Active Cookie", False, f"Failed to create second cookie: {str(e)}")
+            return False
         
         if len(self.created_cookies) < 2:
             self.log_result("Only One Active Cookie", False, "Need at least 2 cookies for this test")
