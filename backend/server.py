@@ -251,8 +251,19 @@ async def discord_automation(session_id: str, session_data: AutoTyperSession):
         user_data_dir = Path(f"/tmp/discord_session_{session_id}")
         user_data_dir.mkdir(parents=True, exist_ok=True)
         
+        # Check for active Discord cookies
+        active_cookies_doc = await db.discord_cookies.find_one({"is_active": True})
+        has_cookies = active_cookies_doc is not None
+        
+        if has_cookies:
+            logger.info(f"Found active cookies: {active_cookies_doc['name']}")
+        else:
+            logger.info("No active cookies found, will require manual login")
+        
         async with async_playwright() as p:
             # Launch browser with persistent context
+            user_agent = active_cookies_doc.get('user_agent') if has_cookies and active_cookies_doc.get('user_agent') else 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+            
             context = await p.chromium.launch_persistent_context(
                 str(user_data_dir),
                 headless=False,
@@ -263,7 +274,7 @@ async def discord_automation(session_id: str, session_data: AutoTyperSession):
                     '--disable-blink-features=AutomationControlled'
                 ],
                 viewport={'width': 1920, 'height': 1080},
-                user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                user_agent=user_agent
             )
             
             # Get or create page (persistent context may already have pages)
@@ -271,6 +282,26 @@ async def discord_automation(session_id: str, session_data: AutoTyperSession):
                 page = context.pages[0]
             else:
                 page = await context.new_page()
+            
+            # Inject cookies if available
+            if has_cookies:
+                try:
+                    logger.info("Injecting Discord cookies...")
+                    await context.add_cookies(active_cookies_doc['cookies'])
+                    
+                    # Update last_used_at
+                    await db.discord_cookies.update_one(
+                        {"id": active_cookies_doc['id']},
+                        {"$set": {"last_used_at": datetime.utcnow()}}
+                    )
+                    
+                    await update_session_status(session_id, {
+                        'status': 'starting',
+                        'current_message': 'Logging in with saved cookies...'
+                    })
+                except Exception as e:
+                    logger.error(f"Failed to inject cookies: {str(e)}")
+                    has_cookies = False  # Fallback to manual login
             
             # Navigate to Discord
             await page.goto('https://discord.com/channels/@me', wait_until='networkidle')
