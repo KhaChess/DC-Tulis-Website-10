@@ -1275,8 +1275,8 @@ class DiscordCookieTester:
             ("Get Cookie by ID", self.test_get_cookie_by_id),
             ("Activate Cookies", self.test_activate_cookies),
             ("Get Active Cookies", self.test_get_active_cookies),
-            ("Only One Active Cookie", self.test_only_one_active_cookie),
             ("Last Used At Update", self.test_last_used_at_update),
+            ("Only One Active Cookie", self.test_only_one_active_cookie),
             ("Delete Cookies", self.test_delete_cookies),
         ]
         
