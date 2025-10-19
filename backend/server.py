@@ -958,6 +958,116 @@ async def fetch_discord_channel_info(channel_id: str, bot_token: str):
         logger.error(f"Error fetching Discord channel info: {str(e)}")
         return None
 
+# Discord Cookies Management API Endpoints
+@api_router.post("/cookies", response_model=DiscordCookies)
+async def create_discord_cookies(cookies_create: DiscordCookiesCreate):
+    """Save Discord cookies for auto-login"""
+    try:
+        # Check if name already exists
+        existing = await db.discord_cookies.find_one({"name": cookies_create.name})
+        if existing:
+            raise HTTPException(status_code=400, detail=f"Cookies with name '{cookies_create.name}' already exists")
+        
+        # If this is marked as active, deactivate all others
+        if cookies_create.dict().get('is_active', False):
+            await db.discord_cookies.update_many({}, {"$set": {"is_active": False}})
+        
+        cookies = DiscordCookies(**cookies_create.dict())
+        await db.discord_cookies.insert_one(cookies.dict())
+        
+        logger.info(f"Created Discord cookies: {cookies.name}")
+        return cookies
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error creating Discord cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/cookies", response_model=List[DiscordCookies])
+async def get_discord_cookies():
+    """Get all saved Discord cookies"""
+    try:
+        cookies_list = await db.discord_cookies.find().sort("created_at", -1).to_list(100)
+        return [DiscordCookies(**cookies) for cookies in cookies_list]
+    except Exception as e:
+        logger.error(f"Error fetching Discord cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/cookies/{cookies_id}", response_model=DiscordCookies)
+async def get_discord_cookies_by_id(cookies_id: str):
+    """Get specific Discord cookies by ID"""
+    try:
+        cookies = await db.discord_cookies.find_one({"id": cookies_id})
+        if not cookies:
+            raise HTTPException(status_code=404, detail="Cookies not found")
+        return DiscordCookies(**cookies)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error fetching Discord cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.get("/cookies/active/current")
+async def get_active_cookies():
+    """Get the currently active Discord cookies"""
+    try:
+        cookies = await db.discord_cookies.find_one({"is_active": True})
+        if not cookies:
+            return {"active": False, "cookies": None}
+        return {"active": True, "cookies": DiscordCookies(**cookies)}
+    except Exception as e:
+        logger.error(f"Error fetching active cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.put("/cookies/{cookies_id}/activate")
+async def activate_discord_cookies(cookies_id: str):
+    """Set specific cookies as active (deactivates all others)"""
+    try:
+        cookies = await db.discord_cookies.find_one({"id": cookies_id})
+        if not cookies:
+            raise HTTPException(status_code=404, detail="Cookies not found")
+        
+        # Deactivate all cookies
+        await db.discord_cookies.update_many({}, {"$set": {"is_active": False}})
+        
+        # Activate the selected one
+        await db.discord_cookies.update_one(
+            {"id": cookies_id}, 
+            {
+                "$set": {
+                    "is_active": True,
+                    "last_used_at": datetime.utcnow()
+                }
+            }
+        )
+        
+        logger.info(f"Activated Discord cookies: {cookies_id}")
+        return {"message": "Cookies activated successfully", "id": cookies_id}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error activating cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@api_router.delete("/cookies/{cookies_id}")
+async def delete_discord_cookies(cookies_id: str):
+    """Delete Discord cookies"""
+    try:
+        result = await db.discord_cookies.delete_one({"id": cookies_id})
+        if result.deleted_count == 0:
+            raise HTTPException(status_code=404, detail="Cookies not found")
+        
+        logger.info(f"Deleted Discord cookies: {cookies_id}")
+        return {"message": "Cookies deleted successfully"}
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error deleting cookies: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 # Include the router in the main app
 app.include_router(api_router)
 
