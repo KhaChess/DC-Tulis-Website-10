@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { mockData } from '../utils/mock';
 import useWebSocket from '../hooks/useWebSocket';
+import CookieManager from '../components/CookieManager';
 
 const EnhancedDashboard = () => {
   // Basic session state
