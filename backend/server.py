@@ -1102,14 +1102,25 @@ async def create_discord_cookies(cookies_create: DiscordCookiesCreate):
         if existing:
             raise HTTPException(status_code=400, detail=f"Cookies with name '{cookies_create.name}' already exists")
         
+        # Convert cookies to Playwright format
+        # This removes unnecessary fields and converts expirationDate to expires
+        logger.info(f"Converting {len(cookies_create.cookies)} cookies to Playwright format...")
+        playwright_cookies = convert_cookies_to_playwright_format(cookies_create.cookies)
+        
+        if not playwright_cookies:
+            raise HTTPException(status_code=400, detail="No valid cookies found after conversion. Please check cookie format.")
+        
         # If this is marked as active, deactivate all others
         if cookies_create.dict().get('is_active', False):
             await db.discord_cookies.update_many({}, {"$set": {"is_active": False}})
         
-        cookies = DiscordCookies(**cookies_create.dict())
+        # Create cookie object with converted cookies
+        cookie_data = cookies_create.dict()
+        cookie_data['cookies'] = playwright_cookies
+        cookies = DiscordCookies(**cookie_data)
         await db.discord_cookies.insert_one(cookies.dict())
         
-        logger.info(f"Created Discord cookies: {cookies.name}")
+        logger.info(f"Created Discord cookies: {cookies.name} with {len(playwright_cookies)} cookies in Playwright format")
         return cookies
         
     except HTTPException:
