@@ -353,7 +353,17 @@ async def discord_automation(session_id: str, session_data: AutoTyperSession):
             if has_cookies:
                 try:
                     logger.info("Injecting Discord cookies...")
-                    await context.add_cookies(active_cookies_doc['cookies'])
+                    
+                    # Convert cookies to Playwright format (for backward compatibility)
+                    # This ensures old cookies in database are also converted
+                    playwright_cookies = convert_cookies_to_playwright_format(active_cookies_doc['cookies'])
+                    
+                    if not playwright_cookies:
+                        logger.error("No valid cookies after conversion")
+                        raise Exception("Invalid cookie format")
+                    
+                    logger.info(f"Injecting {len(playwright_cookies)} cookies in Playwright format")
+                    await context.add_cookies(playwright_cookies)
                     
                     # Update last_used_at
                     await db.discord_cookies.update_one(
