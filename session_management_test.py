@@ -12,7 +12,7 @@ import websockets
 from datetime import datetime
 
 # Configuration
-BASE_URL = "https://web-typing-bot.preview.emergentagent.com/api"
+BASE_URL = "https://auto-messenger-10.preview.emergentagent.com/api"
 WS_URL = "wss://web-autotyper.preview.emergentagent.com/api/ws"
 HEADERS = {"Content-Type": "application/json"}
 
