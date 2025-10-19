@@ -1278,6 +1278,7 @@ class DiscordCookieTester:
             ("Last Used At Update", self.test_last_used_at_update),
             ("Only One Active Cookie", self.test_only_one_active_cookie),
             ("Delete Cookies", self.test_delete_cookies),
+            ("Error Handling Tests", self.test_error_scenarios),
         ]
         
         passed = 0
