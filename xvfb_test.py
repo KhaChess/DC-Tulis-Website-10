@@ -15,7 +15,7 @@ from datetime import datetime
 from typing import Dict, List, Any
 
 # Configuration
-BASE_URL = "https://auto-messenger-10.preview.emergentagent.com/api"
+BASE_URL = "https://cookie-injector.preview.emergentagent.com/api"
 WS_URL = "wss://browser-automation-3.preview.emergentagent.com/api/ws"
 HEADERS = {"Content-Type": "application/json"}
 
