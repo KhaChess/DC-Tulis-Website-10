@@ -61,6 +61,10 @@ const EnhancedDashboard = () => {
   const [showRetryPanel, setShowRetryPanel] = useState(false);
   const [sessionStartTime, setSessionStartTime] = useState(null);
   const uptimeIntervalRef = useRef(null);
+  
+  // Cookie state
+  const [hasActiveCookies, setHasActiveCookies] = useState(false);
+  const [activeCookiesName, setActiveCookiesName] = useState('');
 
   // WebSocket connection
   const handleWebSocketMessage = useCallback((data) => {
