@@ -1,0 +1,94 @@
+{
+  "test_focus": "Discord Cookie Auto-Login Feature",
+  "issue_tested": "Cookie management API endpoints and functionality",
+  "summary": {
+    "total_passed": 7,
+    "total_tests": 8,
+    "success_rate": 0.875,
+    "status": "ISSUES_FOUND"
+  },
+  "test_results": [
+    {
+      "test": "Create Discord Cookies",
+      "success": true,
+      "message": "Cookies created successfully with ID: 45ed8242-d347-48e2-89ce-21a463445081",
+      "response_data": {
+        "id": "45ed8242-d347-48e2-89ce-21a463445081",
+        "name": "Test Discord Account",
+        "cookies": [
+          {
+            "name": "__dcfduid",
+            "value": "test123",
+            "domain": ".discord.com",
+            "path": "/",
+            "secure": true,
+            "httpOnly": true
+          },
+          {
+            "name": "__sdcfduid",
+            "value": "test456",
+            "domain": ".discord.com",
+            "path": "/",
+            "secure": true,
+            "httpOnly": true
+          }
+        ],
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0",
+        "is_active": false,
+        "created_at": "2025-10-19T01:38:11.475596",
+        "last_used_at": null
+      },
+      "timestamp": "2025-10-19T01:38:11.491320"
+    },
+    {
+      "test": "Get All Cookies",
+      "success": true,
+      "message": "Retrieved 1 cookies, test cookie found",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:12.033077"
+    },
+    {
+      "test": "Get Cookie by ID",
+      "success": true,
+      "message": "Retrieved cookie by ID successfully: 45ed8242-d347-48e2-89ce-21a463445081",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:12.570554"
+    },
+    {
+      "test": "Activate Cookies",
+      "success": true,
+      "message": "Cookie activated successfully: 45ed8242-d347-48e2-89ce-21a463445081",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:13.145276"
+    },
+    {
+      "test": "Get Active Cookies",
+      "success": true,
+      "message": "Retrieved active test cookie: Test Discord Account",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:13.684339"
+    },
+    {
+      "test": "Only One Active Cookie",
+      "success": false,
+      "message": "Need at least 2 cookies for this test",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:14.185114"
+    },
+    {
+      "test": "Last Used At Update",
+      "success": true,
+      "message": "last_used_at updated correctly: 2025-10-19T01:38:13.107000 -> 2025-10-19T01:38:15.759000",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:15.797211"
+    },
+    {
+      "test": "Delete Cookies",
+      "success": true,
+      "message": "Cookie deleted successfully: 45ed8242-d347-48e2-89ce-21a463445081",
+      "response_data": null,
+      "timestamp": "2025-10-19T01:38:16.376349"
+    }
+  ],
+  "timestamp": "2025-10-19T01:38:16.877875"
+}
