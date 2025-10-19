@@ -164,6 +164,25 @@ class DiscordChannelUpdate(BaseModel):
     category: Optional[str] = None  
     is_favorite: Optional[bool] = None
 
+# Discord Cookies Models for auto-login
+class DiscordCookies(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str  # User-defined name for this cookie set
+    cookies: List[Dict[str, Any]]  # Array of cookie objects from browser
+    user_agent: Optional[str] = None  # Optional user agent
+    is_active: bool = False  # Only one can be active at a time
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    last_used_at: Optional[datetime] = None
+    
+class DiscordCookiesCreate(BaseModel):
+    name: str
+    cookies: List[Dict[str, Any]]
+    user_agent: Optional[str] = None
+
+class DiscordCookiesUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+
 # Xvfb display manager for headless browser support
 class XvfbDisplay:
     def __init__(self):
