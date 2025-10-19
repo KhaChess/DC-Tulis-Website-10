@@ -954,6 +954,9 @@ const EnhancedDashboard = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Cookie Manager */}
+            <CookieManager />
           </div>
         </div>
       </div>
