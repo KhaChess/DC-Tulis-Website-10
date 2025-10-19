@@ -111,7 +111,7 @@ backend:
     file: "server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: false
+    needs_retesting: true
     status_history:
       - working: "NA"
         agent: "main"
@@ -119,6 +119,9 @@ backend:
       - working: true
         agent: "testing"
         comment: "✅ COMPREHENSIVE COOKIE AUTO-LOGIN TESTING COMPLETE (9/9 tests passed): All cookie management API endpoints working perfectly! 🍪 VALIDATED FEATURES: 1) POST /api/cookies - Cookie creation with proper validation and duplicate name prevention (✅) 2) GET /api/cookies - List all cookies with correct response format (✅) 3) GET /api/cookies/{id} - Retrieve specific cookies by ID with proper 404 handling (✅) 4) PUT /api/cookies/{id}/activate - Cookie activation with automatic deactivation of others (✅) 5) GET /api/cookies/active/current - Get active cookies with correct status reporting (✅) 6) DELETE /api/cookies/{id} - Cookie deletion with proper cleanup and 404 handling (✅) 7) Only one cookie active at a time constraint working correctly (✅) 8) last_used_at field updates properly on activation (✅) 9) Comprehensive error handling for all edge cases (✅). Cookie injection system ready for Discord auto-login!"
+      - working: "NA"
+        agent: "main"
+        comment: "PLAYWRIGHT COOKIE FORMAT COMPATIBILITY UPDATE: Added convert_cookies_to_playwright_format() function that: 1) Converts expirationDate → expires (Unix timestamp in seconds) 2) Removes unnecessary fields (storeId, hostOnly, session, id) 3) Keeps only Playwright-compatible fields (name, value, domain, path, expires, httpOnly, secure, sameSite) 4) Validates sameSite values (Strict/Lax/None) 5) Updated POST /api/cookies endpoint to convert cookies before saving to database 6) Updated discord_automation() to convert cookies before injection (backward compatibility with old cookies) 7) Added validation to ensure only valid cookies are saved. Now 100% compatible with Playwright context.add_cookies() format."
 
   - task: "WebSocket Real-time Communication"
     implemented: true
