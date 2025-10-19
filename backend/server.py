@@ -164,6 +164,72 @@ class DiscordChannelUpdate(BaseModel):
     category: Optional[str] = None  
     is_favorite: Optional[bool] = None
 
+# Cookie converter utility function
+def convert_cookies_to_playwright_format(cookies: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Convert cookies from browser export format to Playwright format.
+    
+    Conversions:
+    - expirationDate → expires (Unix timestamp in seconds)
+    - Remove unnecessary fields: storeId, hostOnly, session, id
+    - Keep only Playwright-compatible fields: name, value, domain, path, expires, httpOnly, secure, sameSite
+    """
+    playwright_cookies = []
+    
+    for cookie in cookies:
+        # Create new cookie object with only Playwright-compatible fields
+        pw_cookie = {}
+        
+        # Required fields
+        if 'name' in cookie:
+            pw_cookie['name'] = cookie['name']
+        if 'value' in cookie:
+            pw_cookie['value'] = cookie['value']
+        
+        # Optional fields with format conversion
+        if 'domain' in cookie:
+            pw_cookie['domain'] = cookie['domain']
+        
+        if 'path' in cookie:
+            pw_cookie['path'] = cookie['path']
+        
+        # Convert expirationDate to expires
+        # Browser exports use expirationDate (Unix timestamp)
+        # Playwright uses expires (Unix timestamp in seconds)
+        if 'expirationDate' in cookie:
+            pw_cookie['expires'] = int(cookie['expirationDate'])
+        elif 'expires' in cookie:
+            # Already in correct format
+            pw_cookie['expires'] = int(cookie['expires'])
+        
+        if 'httpOnly' in cookie:
+            pw_cookie['httpOnly'] = bool(cookie['httpOnly'])
+        
+        if 'secure' in cookie:
+            pw_cookie['secure'] = bool(cookie['secure'])
+        
+        # sameSite must be "Strict", "Lax", or "None"
+        if 'sameSite' in cookie:
+            same_site = cookie['sameSite']
+            # Convert various formats to Playwright format
+            if isinstance(same_site, str):
+                same_site_lower = same_site.lower()
+                if same_site_lower in ['strict', 'lax', 'none']:
+                    pw_cookie['sameSite'] = same_site.capitalize()
+                elif same_site_lower == 'no_restriction':
+                    pw_cookie['sameSite'] = 'None'
+                elif same_site_lower == 'unspecified':
+                    pw_cookie['sameSite'] = 'Lax'
+        
+        # Only add cookie if it has required fields
+        if 'name' in pw_cookie and 'value' in pw_cookie:
+            playwright_cookies.append(pw_cookie)
+        else:
+            logger.warning(f"Skipping invalid cookie without name or value: {cookie}")
+    
+    logger.info(f"Converted {len(cookies)} cookies to Playwright format, {len(playwright_cookies)} valid cookies")
+    return playwright_cookies
+
 # Discord Cookies Models for auto-login
 class DiscordCookies(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
