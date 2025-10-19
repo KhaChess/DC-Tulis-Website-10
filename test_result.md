@@ -348,7 +348,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Discord Cookie Auto-Login Backend"
     - "Cookie Manager UI Component"
   stuck_tasks: []
   test_all: false
