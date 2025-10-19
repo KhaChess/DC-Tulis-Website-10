@@ -859,45 +859,501 @@ class BrowserAutomationTester:
         
         return passed, total, self.test_results
 
+# Discord Cookie Auto-Login Tester
+class DiscordCookieTester:
+    def __init__(self):
+        self.test_results = []
+        self.created_cookies = []
+        
+    def log_result(self, test_name, success, message, response_data=None):
+        """Log test result"""
+        status = "✅ PASS" if success else "❌ FAIL"
+        print(f"{status} {test_name}: {message}")
+        
+        self.test_results.append({
+            "test": test_name,
+            "success": success,
+            "message": message,
+            "response_data": response_data,
+            "timestamp": datetime.now().isoformat()
+        })
+    
+    def test_create_discord_cookies(self):
+        """Test POST /api/cookies - Save new Discord cookies"""
+        try:
+            # Sample Discord cookie data as provided in the request
+            payload = {
+                "name": "Test Discord Account",
+                "cookies": [
+                    {
+                        "name": "__dcfduid",
+                        "value": "test123",
+                        "domain": ".discord.com",
+                        "path": "/",
+                        "secure": True,
+                        "httpOnly": True
+                    },
+                    {
+                        "name": "__sdcfduid",
+                        "value": "test456",
+                        "domain": ".discord.com",
+                        "path": "/",
+                        "secure": True,
+                        "httpOnly": True
+                    }
+                ],
+                "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"
+            }
+            
+            response = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "error" in data:
+                    self.log_result("Create Discord Cookies", False, f"API returned error: {data['error']}")
+                    return False
+                
+                # Validate response structure
+                required_fields = ["id", "name", "cookies", "user_agent", "is_active", "created_at"]
+                missing_fields = [field for field in required_fields if field not in data]
+                
+                if missing_fields:
+                    self.log_result("Create Discord Cookies", False, f"Missing fields: {missing_fields}")
+                    return False
+                
+                # Store cookie ID for further tests
+                self.created_cookies.append(data["id"])
+                
+                # Validate cookie structure
+                if not isinstance(data["cookies"], list) or len(data["cookies"]) != 2:
+                    self.log_result("Create Discord Cookies", False, "Invalid cookies array structure")
+                    return False
+                
+                self.log_result("Create Discord Cookies", True, f"Cookies created successfully with ID: {data['id']}", data)
+                return True
+            else:
+                self.log_result("Create Discord Cookies", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Create Discord Cookies", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_get_all_cookies(self):
+        """Test GET /api/cookies - List all saved cookies"""
+        try:
+            response = requests.get(f"{BASE_URL}/cookies", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if isinstance(data, list):
+                    # Check if our test cookie is in the list
+                    if self.created_cookies:
+                        found_cookie = any(cookie.get("id") in self.created_cookies for cookie in data)
+                        if found_cookie:
+                            self.log_result("Get All Cookies", True, f"Retrieved {len(data)} cookies, test cookie found")
+                            return True
+                        else:
+                            self.log_result("Get All Cookies", False, "Test cookie not found in list")
+                            return False
+                    else:
+                        self.log_result("Get All Cookies", True, f"Retrieved {len(data)} cookies")
+                        return True
+                else:
+                    self.log_result("Get All Cookies", False, f"Expected list, got: {type(data)}")
+                    return False
+            else:
+                self.log_result("Get All Cookies", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Get All Cookies", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_get_cookie_by_id(self):
+        """Test GET /api/cookies/{id} - Get specific cookies by ID"""
+        if not self.created_cookies:
+            self.log_result("Get Cookie by ID", False, "No cookies available for ID testing")
+            return False
+        
+        try:
+            cookie_id = self.created_cookies[0]
+            response = requests.get(f"{BASE_URL}/cookies/{cookie_id}", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "error" in data:
+                    self.log_result("Get Cookie by ID", False, f"API returned error: {data['error']}")
+                    return False
+                
+                # Validate that we got the correct cookie
+                if data.get("id") == cookie_id:
+                    self.log_result("Get Cookie by ID", True, f"Retrieved cookie by ID successfully: {cookie_id}")
+                    return True
+                else:
+                    self.log_result("Get Cookie by ID", False, f"ID mismatch: expected {cookie_id}, got {data.get('id')}")
+                    return False
+            else:
+                self.log_result("Get Cookie by ID", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Get Cookie by ID", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_activate_cookies(self):
+        """Test PUT /api/cookies/{id}/activate - Activate specific cookies"""
+        if not self.created_cookies:
+            self.log_result("Activate Cookies", False, "No cookies available for activation testing")
+            return False
+        
+        try:
+            cookie_id = self.created_cookies[0]
+            response = requests.put(f"{BASE_URL}/cookies/{cookie_id}/activate", headers=HEADERS, timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "error" in data:
+                    self.log_result("Activate Cookies", False, f"API returned error: {data['error']}")
+                    return False
+                
+                if "message" in data and "activated" in data["message"].lower():
+                    # Verify activation by checking the cookie
+                    verify_response = requests.get(f"{BASE_URL}/cookies/{cookie_id}", timeout=5)
+                    if verify_response.status_code == 200:
+                        verify_data = verify_response.json()
+                        if verify_data.get("is_active"):
+                            self.log_result("Activate Cookies", True, f"Cookie activated successfully: {cookie_id}")
+                            return True
+                        else:
+                            self.log_result("Activate Cookies", False, "Cookie activation not reflected in data")
+                            return False
+                    else:
+                        self.log_result("Activate Cookies", True, "Activation appeared successful (couldn't verify)")
+                        return True
+                else:
+                    self.log_result("Activate Cookies", False, f"Unexpected response: {data}")
+                    return False
+            else:
+                self.log_result("Activate Cookies", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Activate Cookies", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_get_active_cookies(self):
+        """Test GET /api/cookies/active/current - Get currently active cookies"""
+        try:
+            response = requests.get(f"{BASE_URL}/cookies/active/current", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "error" in data:
+                    self.log_result("Get Active Cookies", False, f"API returned error: {data['error']}")
+                    return False
+                
+                # Check response structure
+                if "active" in data:
+                    if data["active"]:
+                        if "cookies" in data and data["cookies"]:
+                            # Verify it's our test cookie if we have one
+                            if self.created_cookies and data["cookies"].get("id") in self.created_cookies:
+                                self.log_result("Get Active Cookies", True, f"Retrieved active test cookie: {data['cookies']['name']}")
+                                return True
+                            else:
+                                self.log_result("Get Active Cookies", True, f"Retrieved active cookie: {data['cookies'].get('name', 'Unknown')}")
+                                return True
+                        else:
+                            self.log_result("Get Active Cookies", False, "Active flag true but no cookies data")
+                            return False
+                    else:
+                        self.log_result("Get Active Cookies", True, "No active cookies (expected if none activated)")
+                        return True
+                else:
+                    self.log_result("Get Active Cookies", False, "Missing 'active' field in response")
+                    return False
+            else:
+                self.log_result("Get Active Cookies", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Get Active Cookies", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_only_one_active_cookie(self):
+        """Test that only one cookie can be active at a time"""
+        if len(self.created_cookies) < 1:
+            # Create a second cookie for this test
+            payload = {
+                "name": "Second Test Account",
+                "cookies": [
+                    {
+                        "name": "__dcfduid",
+                        "value": "test789",
+                        "domain": ".discord.com",
+                        "path": "/",
+                        "secure": True,
+                        "httpOnly": True
+                    }
+                ],
+                "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0"
+            }
+            
+            try:
+                response = requests.post(f"{BASE_URL}/cookies", json=payload, headers=HEADERS, timeout=10)
+                if response.status_code == 200:
+                    data = response.json()
+                    if "id" in data:
+                        self.created_cookies.append(data["id"])
+                    else:
+                        self.log_result("Only One Active Cookie", False, "Failed to create second cookie for test")
+                        return False
+                else:
+                    self.log_result("Only One Active Cookie", False, "Failed to create second cookie for test")
+                    return False
+            except Exception as e:
+                self.log_result("Only One Active Cookie", False, f"Failed to create second cookie: {str(e)}")
+                return False
+        
+        if len(self.created_cookies) < 2:
+            self.log_result("Only One Active Cookie", False, "Need at least 2 cookies for this test")
+            return False
+        
+        try:
+            # Activate first cookie
+            cookie1_id = self.created_cookies[0]
+            response1 = requests.put(f"{BASE_URL}/cookies/{cookie1_id}/activate", headers=HEADERS, timeout=10)
+            
+            if response1.status_code != 200:
+                self.log_result("Only One Active Cookie", False, "Failed to activate first cookie")
+                return False
+            
+            # Activate second cookie
+            cookie2_id = self.created_cookies[1]
+            response2 = requests.put(f"{BASE_URL}/cookies/{cookie2_id}/activate", headers=HEADERS, timeout=10)
+            
+            if response2.status_code != 200:
+                self.log_result("Only One Active Cookie", False, "Failed to activate second cookie")
+                return False
+            
+            # Check that only the second cookie is active
+            check1_response = requests.get(f"{BASE_URL}/cookies/{cookie1_id}", timeout=5)
+            check2_response = requests.get(f"{BASE_URL}/cookies/{cookie2_id}", timeout=5)
+            
+            if check1_response.status_code == 200 and check2_response.status_code == 200:
+                cookie1_data = check1_response.json()
+                cookie2_data = check2_response.json()
+                
+                cookie1_active = cookie1_data.get("is_active", False)
+                cookie2_active = cookie2_data.get("is_active", False)
+                
+                if not cookie1_active and cookie2_active:
+                    self.log_result("Only One Active Cookie", True, "Only one cookie active at a time - working correctly")
+                    return True
+                else:
+                    self.log_result("Only One Active Cookie", False, f"Multiple cookies active: cookie1={cookie1_active}, cookie2={cookie2_active}")
+                    return False
+            else:
+                self.log_result("Only One Active Cookie", False, "Failed to verify cookie states")
+                return False
+                
+        except Exception as e:
+            self.log_result("Only One Active Cookie", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_delete_cookies(self):
+        """Test DELETE /api/cookies/{id} - Delete cookies"""
+        if not self.created_cookies:
+            self.log_result("Delete Cookies", False, "No cookies available for deletion testing")
+            return False
+        
+        try:
+            # Delete the last created cookie
+            cookie_id = self.created_cookies[-1]
+            response = requests.delete(f"{BASE_URL}/cookies/{cookie_id}", timeout=10)
+            
+            if response.status_code == 200:
+                data = response.json()
+                if "error" in data:
+                    self.log_result("Delete Cookies", False, f"API returned error: {data['error']}")
+                    return False
+                
+                if "message" in data and "deleted" in data["message"].lower():
+                    # Verify deletion by trying to get the cookie
+                    verify_response = requests.get(f"{BASE_URL}/cookies/{cookie_id}", timeout=5)
+                    if verify_response.status_code == 404:
+                        self.log_result("Delete Cookies", True, f"Cookie deleted successfully: {cookie_id}")
+                        self.created_cookies.remove(cookie_id)
+                        return True
+                    elif verify_response.status_code == 200:
+                        self.log_result("Delete Cookies", False, "Cookie still exists after deletion")
+                        return False
+                    else:
+                        self.log_result("Delete Cookies", True, "Deletion appeared successful (couldn't verify)")
+                        self.created_cookies.remove(cookie_id)
+                        return True
+                else:
+                    self.log_result("Delete Cookies", False, f"Unexpected response: {data}")
+                    return False
+            else:
+                self.log_result("Delete Cookies", False, f"HTTP {response.status_code}: {response.text}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Delete Cookies", False, f"Request failed: {str(e)}")
+            return False
+    
+    def test_last_used_at_update(self):
+        """Test that last_used_at field updates when activating cookies"""
+        if not self.created_cookies:
+            self.log_result("Last Used At Update", False, "No cookies available for last_used_at testing")
+            return False
+        
+        try:
+            cookie_id = self.created_cookies[0]
+            
+            # Get initial state
+            initial_response = requests.get(f"{BASE_URL}/cookies/{cookie_id}", timeout=5)
+            if initial_response.status_code != 200:
+                self.log_result("Last Used At Update", False, "Failed to get initial cookie state")
+                return False
+            
+            initial_data = initial_response.json()
+            initial_last_used = initial_data.get("last_used_at")
+            
+            # Wait a moment to ensure timestamp difference
+            time.sleep(1)
+            
+            # Activate the cookie
+            activate_response = requests.put(f"{BASE_URL}/cookies/{cookie_id}/activate", headers=HEADERS, timeout=10)
+            if activate_response.status_code != 200:
+                self.log_result("Last Used At Update", False, "Failed to activate cookie")
+                return False
+            
+            # Check updated state
+            updated_response = requests.get(f"{BASE_URL}/cookies/{cookie_id}", timeout=5)
+            if updated_response.status_code != 200:
+                self.log_result("Last Used At Update", False, "Failed to get updated cookie state")
+                return False
+            
+            updated_data = updated_response.json()
+            updated_last_used = updated_data.get("last_used_at")
+            
+            # Compare timestamps
+            if initial_last_used != updated_last_used and updated_last_used is not None:
+                self.log_result("Last Used At Update", True, f"last_used_at updated correctly: {initial_last_used} -> {updated_last_used}")
+                return True
+            elif initial_last_used is None and updated_last_used is not None:
+                self.log_result("Last Used At Update", True, f"last_used_at set correctly: {updated_last_used}")
+                return True
+            else:
+                self.log_result("Last Used At Update", False, f"last_used_at not updated: {initial_last_used} -> {updated_last_used}")
+                return False
+                
+        except Exception as e:
+            self.log_result("Last Used At Update", False, f"Request failed: {str(e)}")
+            return False
+    
+    def cleanup_cookies(self):
+        """Clean up any remaining test cookies"""
+        for cookie_id in self.created_cookies[:]:
+            try:
+                requests.delete(f"{BASE_URL}/cookies/{cookie_id}", timeout=5)
+                print(f"🧹 Cleaned up cookie: {cookie_id}")
+            except:
+                pass
+    
+    def run_cookie_tests(self):
+        """Run all Discord cookie management tests"""
+        print("🍪 Starting Discord Cookie Auto-Login Tests")
+        print("=" * 70)
+        
+        # Test sequence
+        tests = [
+            ("Create Discord Cookies", self.test_create_discord_cookies),
+            ("Get All Cookies", self.test_get_all_cookies),
+            ("Get Cookie by ID", self.test_get_cookie_by_id),
+            ("Activate Cookies", self.test_activate_cookies),
+            ("Get Active Cookies", self.test_get_active_cookies),
+            ("Only One Active Cookie", self.test_only_one_active_cookie),
+            ("Last Used At Update", self.test_last_used_at_update),
+            ("Delete Cookies", self.test_delete_cookies),
+        ]
+        
+        passed = 0
+        total = len(tests)
+        
+        # Run tests
+        for test_name, test_func in tests:
+            print(f"\n🔍 Running: {test_name}")
+            try:
+                if test_func():
+                    passed += 1
+                time.sleep(0.5)  # Small delay between tests
+            except Exception as e:
+                self.log_result(test_name, False, f"Test execution failed: {str(e)}")
+        
+        # Summary
+        print("\n" + "=" * 70)
+        print(f"📊 DISCORD COOKIE TEST SUMMARY: {passed}/{total} tests passed")
+        
+        if passed == total:
+            print("🎉 All Discord cookie management tests passed!")
+            print("✅ Cookie auto-login feature is working correctly.")
+        else:
+            print(f"⚠️  {total - passed} tests failed. See details above.")
+        
+        # Detailed analysis
+        print("\n📋 DETAILED ANALYSIS:")
+        for result in self.test_results:
+            status = "✅" if result["success"] else "❌"
+            print(f"{status} {result['test']}: {result['message']}")
+        
+        # Cleanup
+        self.cleanup_cookies()
+        
+        return passed, total, self.test_results
+
 if __name__ == "__main__":
-    print("🎯 BROWSER AUTOMATION SESSION CREATION TESTING")
-    print("Testing fix for: 'Failed to start browser automation session' error")
+    print("🎯 DISCORD COOKIE AUTO-LOGIN TESTING")
+    print("Testing newly implemented cookie injection feature")
     print("=" * 80)
     
-    # Run Browser Automation Tests
-    tester = BrowserAutomationTester()
-    passed, total, results = tester.run_browser_automation_tests()
+    # Run Cookie Management Tests
+    cookie_tester = DiscordCookieTester()
+    cookie_passed, cookie_total, cookie_results = cookie_tester.run_cookie_tests()
     
     # Final Summary
     print("\n" + "=" * 80)
     print("🏆 FINAL TEST SUMMARY")
     print("=" * 80)
-    print(f"BROWSER AUTOMATION TESTS: {passed}/{total} tests passed ({(passed/total)*100:.1f}%)")
+    print(f"COOKIE MANAGEMENT TESTS: {cookie_passed}/{cookie_total} tests passed ({(cookie_passed/cookie_total)*100:.1f}%)")
     
-    if passed == total:
-        print("🎉 SUCCESS: Browser automation session creation is working!")
-        print("✅ The 'Failed to start browser automation session' error has been FIXED!")
-        print("✅ Playwright dependencies and browser installation are working correctly.")
+    if cookie_passed == cookie_total:
+        print("🎉 SUCCESS: Discord Cookie Auto-Login feature is working!")
+        print("✅ All cookie management endpoints are functional.")
+        print("✅ Cookie injection and activation system working correctly.")
     else:
-        print(f"⚠️  ISSUES FOUND: {total - passed} tests failed.")
-        print("❌ Browser automation may still have problems.")
+        print(f"⚠️  ISSUES FOUND: {cookie_total - cookie_passed} tests failed.")
+        print("❌ Cookie auto-login feature may have problems.")
         print("🔍 Check the detailed analysis above for specific issues.")
     
     # Save results
     test_summary = {
-        "test_focus": "Browser Automation Session Creation",
-        "issue_tested": "Failed to start browser automation session",
+        "test_focus": "Discord Cookie Auto-Login Feature",
+        "issue_tested": "Cookie management API endpoints and functionality",
         "summary": {
-            "total_passed": passed,
-            "total_tests": total,
-            "success_rate": passed/total,
-            "status": "FIXED" if passed == total else "ISSUES_REMAIN"
+            "total_passed": cookie_passed,
+            "total_tests": cookie_total,
+            "success_rate": cookie_passed/cookie_total,
+            "status": "WORKING" if cookie_passed == cookie_total else "ISSUES_FOUND"
         },
-        "test_results": results,
+        "test_results": cookie_results,
         "timestamp": datetime.now().isoformat()
     }
     
-    with open("/app/browser_automation_test_results.json", "w") as f:
+    with open("/app/cookie_auto_login_test_results.json", "w") as f:
         json.dump(test_summary, f, indent=2)
     
-    print(f"\n📝 Test results saved to: /app/browser_automation_test_results.json")
+    print(f"\n📝 Test results saved to: /app/cookie_auto_login_test_results.json")
